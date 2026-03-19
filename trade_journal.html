@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f0e;
+    --surface: #141716;
+    --surface2: #1b1e1c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8ece9;
+    --text2: #7d8a80;
+    --text3: #4a5249;
+    --green: #3fcf8e;
+    --green-dim: rgba(63,207,142,0.12);
+    --red: #f07070;
+    --red-dim: rgba(240,112,112,0.12);
+    --amber: #f0b84a;
+    --amber-dim: rgba(240,184,74,0.10);
+    --blue: #5ba8f5;
+    --blue-dim: rgba(91,168,245,0.10);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  html { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; font-size: 15px; min-height: 100vh; }
+
+  body { padding: 2.5rem 2rem 4rem; max-width: 1100px; margin: 0 auto; }
+
+  /* Header */
+  .header { margin-bottom: 2.5rem; }
+  .header-top { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.4rem; }
+  .page-title { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+  .page-date { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .reset-btn { margin-left: auto; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); background: none; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 5px 12px; cursor: pointer; transition: all 0.15s; }
+  .reset-btn:hover { color: var(--text); border-color: var(--text3); }
+
+  /* Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; }
+  .stat-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 500; color: var(--text); transition: color 0.3s; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+
+  /* Section label */
+  .section-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 0.85rem; }
+
+  /* Table */
+  .table-wrap { border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 2.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead { background: var(--surface); }
+  thead th { font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); padding: 10px 12px; text-align: left; border-bottom: 0.5px solid var(--border); }
+  tbody tr { background: var(--bg); border-bottom: 0.5px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface); }
+  tbody td { padding: 4px 8px; vertical-align: middle; }
+  .row-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); padding-left: 14px; }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%; background: transparent; border: none;
+    font-size: 12px; font-family: 'DM Mono', monospace;
+    color: var(--text); padding: 5px 4px; outline: none;
+    border-radius: 4px; transition: background 0.1s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    background: var(--surface2);
+  }
+  input::placeholder { color: var(--text3); }
+  select { cursor: pointer; }
+  select option { background: #1b1e1c; color: var(--text); }
+
+  /* Column widths */
+  th:nth-child(1) { width: 4%; }
+  th:nth-child(2) { width: 11%; }
+  th:nth-child(3) { width: 13%; }
+  th:nth-child(4) { width: 9%; }
+  th:nth-child(5) { width: 10%; }
+  th:nth-child(6) { width: 11%; }
+  th:nth-child(7) { width: 11%; }
+  th:nth-child(8) { width: 11%; }
+  th:nth-child(9) { width: 10%; }
+  th:nth-child(10) { width: 10%; }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+  .badge-win  { background: var(--green-dim); color: var(--green); }
+  .badge-loss { background: var(--red-dim);   color: var(--red); }
+  .badge-be   { background: var(--amber-dim); color: var(--amber); }
+  .badge-none { color: var(--text3); font-family: 'DM Mono', monospace; font-size: 11px; }
+
+  .rr-cell { font-family: 'DM Mono', monospace; font-size: 12px; }
+  .rr-pos { color: var(--green); }
+  .rr-neg { color: var(--red); }
+  .rr-be  { color: var(--amber); }
+
+  /* Divider */
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 2rem 0; }
+
+  /* Bottom calculators */
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .calc-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; }
+  .calc-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 1.25rem; letter-spacing: 0.3px; }
+  .calc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .calc-row label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); min-width: 90px; }
+  .calc-input {
+    flex: 1; background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 7px 12px; font-size: 13px;
+    font-family: 'DM Mono', monospace; color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .calc-input:focus { border-color: var(--border2); }
+  .calc-input::placeholder { color: var(--text3); }
+  .calc-result { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 0.5px solid var(--border); }
+  .calc-result-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); }
+  .calc-result-value { font-size: 30px; font-weight: 500; color: var(--text); transition: color 0.3s; }
+  .mini-bar { height: 3px; background: var(--surface2); border-radius: 2px; margin-top: 1rem; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease, background 0.3s; }
+
+  /* Breakeven line note */
+  .note { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); margin-top: 0.6rem; }
+  .note span { color: var(--amber); }
+
+  @media (max-width: 700px) {
+    body { padding: 1.25rem 1rem 3rem; }
+    .bottom-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="page-title">📋 Trade Journal</div>
+      <div class="page-date" id="today-date"></div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">↺ Reset session</button>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Win Rate</div>
+    <div class="stat-value" id="win-rate">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Avg R:R</div>
+    <div class="stat-value" id="avg-rr">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Trades Logged</div>
+    <div class="stat-value" id="trade-count" style="color:var(--text2)">0 / 10</div>
+  </div>
+</div>
+
+<p class="section-label">Session log — 10 trades</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Pair / Ticker</th>
+        <th>Direction</th>
+        <th>Entry</th>
+        <th>SL % Risk</th>
+        <th>TP % Risk</th>
+        <th>Outcome</th>
+        <th>R:R (calc)</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody id="trade-body"></tbody>
+  </table>
+</div>
+
+<hr class="divider">
+
+<div class="bottom-grid">
+
+  <div class="calc-card">
+    <p class="calc-title">Overall Win Rate Calculator</p>
+    <div class="calc-row">
+      <label>Total wins</label>
+      <input class="calc-input" type="number" id="ov-wins" min="0" placeholder="e.g. 47" oninput="calcOverall()">
+    </div>
+    <div class="calc-row">
+      <label>Total trades</label>
+      <input class="calc-input" type="number" id="ov-total" min="0" placeholder="e.g. 100" oninput="calcOverall()">
+    </div>
+    <div class="calc-result">
+      <span class="calc-result-label">overall win rate</span>
+      <span class="calc-result-value" id="ov-result">—</span>
+    </div>
+    <div class="mini-bar"><div class="mini-bar-fill" id="ov-bar" style="width:0%;background:var(--green)"></div></div>
+    <p class="note" id="ov-note" style="margin-top:0.75rem;display:none"></p>
+  </div>
+
+  <div class="calc-card">
+    <p class="calc-title">Expected Value Calculator</p>
+    <div class="calc-row">
+      <label>Win rate %</label>
+      <input class="calc-input" type="number" id="ev-wr" min="0" max="100" placeholder="e.g. 55" oninput="calcEV()">
+    </div>
+    <div class="calc-row">
+      <label>Avg R:R</label>
+      <input class="calc-input" type="number" id="ev-rr" min="0" step="0.1" placeholder="e.g. 2.0" oninput="calcEV()">
+    </div>
+    <div class="calc-result">
+      <span class="calc-result-label">expected value / trade</span>
+      <span class="calc-result-value" id="ev-result">—</span>
+    </div>
+    <div class="mini-bar"><div class="mini-bar-fill" id="ev-bar" style="width:0%;background:var(--blue)"></div></div>
+    <p class="note" id="ev-note" style="display:none"></p>
+  </div>
+
+</div>
+
+<script>
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-GB', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const DIRECTIONS = ['—','Long','Short'];
+  const OUTCOMES   = ['—','Win','Loss','Break even'];
+
+  function buildTable() {
+    const tbody = document.getElementById('trade-body');
+    tbody.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="row-num">${i}</td>
+        <td><input type="text" placeholder="DD/MM/YY" oninput="recalc()"></td>
+        <td><input type="text" placeholder="EUR/USD" oninput="recalc()"></td>
+        <td>
+          <select onchange="recalc()">
+            ${DIRECTIONS.map(d=>`<option>${d}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="number" step="any" placeholder="0.00" oninput="recalc()"></td>
+        <td><input type="number" step="any" placeholder="1.00" min="0" oninput="recalc()"><span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;padding-left:2px">%</span></td>
+        <td><input type="number" step="any" placeholder="2.00" min="0" oninput="recalc()"><span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;padding-left:2px">%</span></td>
+        <td>
+          <select onchange="recalc()">
+            ${OUTCOMES.map(o=>`<option>${o}</option>`).join('')}
+          </select>
+        </td>
+        <td class="rr-cell" id="rr-${i}"><span style="color:var(--text3)">auto</span></td>
+        <td><input type="text" placeholder="…" oninput="recalc()"></td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function recalc() {
+    const rows = document.querySelectorAll('#trade-body tr');
+    let wins=0, losses=0, be=0, rrSum=0, rrCount=0, filled=0;
+
+    rows.forEach((row, idx) => {
+      const inputs  = row.querySelectorAll('input[type="number"]');
+      const selects = row.querySelectorAll('select');
+      const rrCell  = document.getElementById(`rr-${idx+1}`);
+
+      const entry   = parseFloat(inputs[0].value);
+      const slPct   = parseFloat(inputs[1].value);
+      const tpPct   = parseFloat(inputs[2].value);
+      const outcome = selects[1].value;
+
+      let rr = null;
+      if (!isNaN(slPct) && !isNaN(tpPct) && slPct > 0) {
+        rr = tpPct / slPct;
+      }
+
+      if (rr !== null) {
+        const cls = outcome === 'Win' ? 'rr-pos' : outcome === 'Loss' ? 'rr-neg' : outcome === 'Break even' ? 'rr-be' : '';
+        rrCell.innerHTML = `<span class="${cls}">${rr.toFixed(2)}R</span>`;
+      } else {
+        rrCell.innerHTML = `<span style="color:var(--text3)">auto</span>`;
+      }
+
+      if (outcome === 'Win')         { wins++;   filled++; if(rr !== null){ rrSum+=rr; rrCount++; } }
+      else if (outcome === 'Loss')   { losses++; filled++; }
+      else if (outcome === 'Break even') { be++;  filled++; }
+    });
+
+    const wrEl = document.getElementById('win-rate');
+    const rrEl = document.getElementById('avg-rr');
+    const ctEl = document.getElementById('trade-count');
+
+    ctEl.textContent = `${filled} / 10`;
+
+    if (filled > 0) {
+      const wr = (wins / filled) * 100;
+      wrEl.textContent = wr.toFixed(1) + '%';
+      wrEl.className = 'stat-value ' + (wr >= 50 ? 'green' : 'red');
+    } else {
+      wrEl.textContent = '—';
+      wrEl.className = 'stat-value';
+    }
+
+    if (rrCount > 0) {
+      rrEl.textContent = (rrSum / rrCount).toFixed(2) + 'R';
+    } else {
+      rrEl.textContent = '—';
+    }
+  }
+
+  function calcOverall() {
+    const wins  = parseFloat(document.getElementById('ov-wins').value);
+    const total = parseFloat(document.getElementById('ov-total').value);
+    const res   = document.getElementById('ov-result');
+    const bar   = document.getElementById('ov-bar');
+    const note  = document.getElementById('ov-note');
+
+    if (!isNaN(wins) && !isNaN(total) && total > 0 && wins <= total) {
+      const pct = (wins / total) * 100;
+      res.textContent = pct.toFixed(1) + '%';
+      res.style.color = pct >= 50 ? 'var(--green)' : 'var(--red)';
+      bar.style.width = Math.min(pct, 100) + '%';
+      bar.style.background = pct >= 50 ? 'var(--green)' : 'var(--red)';
+      const losses = total - wins;
+      note.style.display = 'block';
+      note.innerHTML = `<span>${wins}</span> wins · <span style="color:var(--red)">${losses}</span> losses · <span>${total}</span> total`;
+    } else {
+      res.textContent = '—';
+      res.style.color = 'var(--text)';
+      bar.style.width = '0%';
+      note.style.display = 'none';
+    }
+  }
+
+  function calcEV() {
+    const wr  = parseFloat(document.getElementById('ev-wr').value) / 100;
+    const rr  = parseFloat(document.getElementById('ev-rr').value);
+    const res = document.getElementById('ev-result');
+    const bar = document.getElementById('ev-bar');
+    const note = document.getElementById('ev-note');
+
+    if (!isNaN(wr) && !isNaN(rr) && rr > 0) {
+      const ev = (wr * rr) - (1 - wr);
+      res.textContent = (ev >= 0 ? '+' : '') + ev.toFixed(3) + 'R';
+      res.style.color = ev > 0 ? 'var(--green)' : ev < 0 ? 'var(--red)' : 'var(--amber)';
+      const pct = Math.max(0, Math.min((ev / rr) * 100, 100));
+      bar.style.width = pct + '%';
+      bar.style.background = ev > 0 ? 'var(--green)' : ev < 0 ? 'var(--red)' : 'var(--amber)';
+      const beWR = (1 / (1 + rr) * 100).toFixed(1);
+      note.style.display = 'block';
+      note.innerHTML = `breakeven win rate at this R:R → <span>${beWR}%</span>`;
+    } else {
+      res.textContent = '—';
+      res.style.color = 'var(--text)';
+      bar.style.width = '0%';
+      note.style.display = 'none';
+    }
+  }
+
+  function resetAll() {
+    if (!confirm('Reset this session? All 10 trades will be cleared.')) return;
+    buildTable();
+    document.getElementById('win-rate').textContent = '—';
+    document.getElementById('win-rate').className = 'stat-value';
+    document.getElementById('avg-rr').textContent = '—';
+    document.getElementById('trade-count').textContent = '0 / 10';
+  }
+
+  buildTable();
+</script>
+</body>
+</html>
